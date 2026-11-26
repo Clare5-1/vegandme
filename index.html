@@ -1,88 +1,2928 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="en">
+
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Veg&Me Map ｜ 葷素共食地圖</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@700;900&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+    <title>veg&me | Vegetarian Map</title>
+
+    <link
+        rel="stylesheet"
+        href="https://unpkg.com/maplibre-gl@6.9.0/dist/maplibre-gl.css"
+    />
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+
+            font-family:
+                -apple-system,
+                BlinkMacSystemFont,
+                "Segoe UI",
+                Roboto,
+                sans-serif;
+        }
+
+        /* =========================
+           MAP
+           ========================= */
+
+        #map {
+            width: 100%;
+            height: 100dvh;
+        }
+
+        /* =========================
+           TOP BAR
+           ========================= */
+
+        .top-bar {
+            position: fixed;
+
+            top: 12px;
+            left: 12px;
+            right: 12px;
+
+            z-index: 10;
+
+            padding: 10px 14px;
+
+            background: rgba(255, 255, 255, 0.95);
+
+            border-radius: 16px;
+
+            box-shadow:
+                0 3px 14px rgba(0, 0, 0, 0.12);
+
+            backdrop-filter: blur(8px);
+        }
+
+        .top-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        /* =========================
+           LOGO
+           ========================= */
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+
+            color: #245c35;
+
+            font-size: 18px;
+            font-weight: 700;
+
+            letter-spacing: -0.3px;
+        }
+
+        .logo-mark {
+            width: 10px;
+            height: 10px;
+
+            border-radius: 50%;
+
+            background: #4caf50;
+        }
+
+        /* =========================
+           SEARCH
+           ========================= */
+
+        .search-button {
+            width: 40px;
+            height: 40px;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            border: none;
+            border-radius: 50%;
+
+            background: #f2f6f3;
+
+            font-size: 17px;
+
+            cursor: pointer;
+        }
+
+        .search-button:active {
+            transform: scale(0.95);
+        }
+
+        /* =========================
+           CATEGORY FILTERS
+           ========================= */
+
+        .category-row {
+            display: flex;
+
+            gap: 7px;
+
+            margin-top: 10px;
+
+            overflow-x: auto;
+
+            scrollbar-width: none;
+        }
+
+        .category-row::-webkit-scrollbar {
+            display: none;
+        }
+
+        .category-button {
+            flex: 0 0 auto;
+
+            display: flex;
+            align-items: center;
+            gap: 5px;
+
+            padding: 8px 11px;
+
+            border: 1px solid #e2e8e3;
+            border-radius: 20px;
+
+            background: #ffffff;
+
+            color: #4b554e;
+
+            font-size: 12px;
+            font-weight: 600;
+
+            white-space: nowrap;
+
+            cursor: pointer;
+
+            transition:
+                background 0.15s ease,
+                color 0.15s ease,
+                border-color 0.15s ease,
+                transform 0.1s ease;
+        }
+
+        .category-button:hover {
+            border-color: #b9cbbd;
+        }
+
+        .category-button:active {
+            transform: scale(0.97);
+        }
+
+        .category-button.active {
+            background: #245c35;
+            border-color: #245c35;
+            color: white;
+        }
+
+        /* =========================
+           LEGEND
+           ========================= */
+
+        .legend {
+            display: flex;
+            align-items: center;
+
+            gap: 12px;
+
+            margin-top: 10px;
+
+            color: #555;
+
+            font-size: 12px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .legend-dot {
+            width: 9px;
+            height: 9px;
+
+            border-radius: 50%;
+        }
+
+        .legend-active {
+            background: #3fae5a;
+        }
+
+        .legend-closed {
+            background: #a7a7a7;
+        }
+
+        /* =========================
+           POPUP
+           ========================= */
+
+        .maplibregl-popup-content {
+            padding: 0;
+
+            width: min(310px, calc(100vw - 36px));
+
+            border-radius: 16px;
+
+            overflow: hidden;
+
+            box-shadow:
+                0 6px 25px rgba(0, 0, 0, 0.16);
+        }
+
+        .maplibregl-popup-close-button {
+            z-index: 3;
+
+            width: 38px;
+            height: 38px;
+
+            font-size: 22px;
+
+            color: #666;
+        }
+
+        .restaurant-card {
+            padding: 17px;
+        }
+
+        .restaurant-name {
+            padding-right: 25px;
+
+            color: #183c24;
+
+            font-size: 18px;
+            font-weight: 700;
+
+            line-height: 1.3;
+        }
+
+        /* =========================
+           CATEGORY
+           ========================= */
+
+        .restaurant-type {
+            margin-top: 8px;
+
+            color: #555;
+
+            font-size: 13px;
+
+            line-height: 1.55;
+        }
+
+        .category-line {
+            display: block;
+
+            margin-bottom: 2px;
+        }
+
+        /* =========================
+           BUSINESS STATUS
+           ========================= */
+
+        .business-status {
+            display: inline-flex;
+            align-items: center;
+
+            margin-top: 11px;
+
+            padding: 5px 9px;
+
+            border-radius: 20px;
+
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .business-active {
+            color: #236b36;
+            background: #e7f5eb;
+        }
+
+        .business-temporary {
+            color: #8a6200;
+            background: #fff5d8;
+        }
+
+        .business-permanent {
+            color: #8a3d3d;
+            background: #f8e5e5;
+        }
+
+        /* =========================
+           OPEN STATUS
+           ========================= */
+
+        .open-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+
+            margin-top: 9px;
+
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .open-status-active {
+            color: #236b36;
+        }
+
+        .open-status-closed {
+            color: #666;
+        }
+
+        /* =========================
+           HOURS
+           ========================= */
+
+        .restaurant-hours {
+            margin-top: 12px;
+
+            color: #444;
+
+            font-size: 13px;
+
+            line-height: 1.55;
+        }
+
+        .hours-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .hours-day {
+            min-width: 76px;
+
+            font-weight: 600;
+
+            color: #555;
+        }
+
+        .hours-time {
+            color: #444;
+        }
+
+        .hours-note {
+            color: #777;
+        }
+
+        /* =========================
+           ACTION ROW
+           ========================= */
+
+        .action-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+
+            gap: 12px;
+
+            margin-top: 16px;
+        }
+
+        /* =========================
+           REPORT BUTTON
+           ========================= */
+
+        .report-button {
+            min-height: 46px;
+
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+
+            gap: 6px;
+
+            padding: 9px 11px;
+
+            border: 1px solid #e1e5e2;
+
+            border-radius: 11px;
+
+            background: #ffffff;
+
+            color: #666;
+
+            font-size: 11px;
+            font-weight: 600;
+
+            text-decoration: none;
+
+            cursor: pointer;
+
+            transition:
+                background 0.15s ease,
+                border-color 0.15s ease,
+                transform 0.1s ease;
+        }
+
+        .report-button:hover {
+            background: #f7f9f7;
+            border-color: #cfd8d1;
+        }
+
+        .report-button:active {
+            transform: scale(0.97);
+        }
+
+        .report-icon {
+            font-size: 18px;
+            line-height: 1;
+        }
+
+        /* =========================
+           GOOGLE MAPS BUTTON
+           ========================= */
+
+        .google-button {
+            min-width: 56px;
+            min-height: 48px;
+
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+
+            padding: 8px 13px;
+
+            border-radius: 12px;
+
+            background: #245c35;
+
+            color: white;
+
+            text-decoration: none;
+
+            font-size: 23px;
+
+            box-shadow:
+                0 2px 6px rgba(0, 0, 0, 0.12);
+
+            transition:
+                transform 0.1s ease,
+                background 0.15s ease;
+        }
+
+        .google-button:hover {
+            background: #1d4f2e;
+        }
+
+        .google-button:active {
+            transform: scale(0.95);
+        }
+
+        /* =========================
+           LOADING
+           ========================= */
+
+        .loading {
+            position: fixed;
+
+            left: 50%;
+            top: 50%;
+
+            transform: translate(-50%, -50%);
+
+            z-index: 20;
+
+            padding: 10px 15px;
+
+            border-radius: 12px;
+
+            background: rgba(255, 255, 255, 0.95);
+
+            box-shadow:
+                0 4px 20px rgba(0, 0, 0, 0.12);
+
+            color: #555;
+
+            font-size: 13px;
+
+            text-align: center;
+        }
+
+        .loading.hidden {
+            display: none;
+        }
+
+        /* =========================
+           MAP CONTROLS
+           ========================= */
+
+        .maplibregl-ctrl-group {
+            border: none;
+
+            border-radius: 12px;
+
+            overflow: hidden;
+
+            box-shadow:
+                0 3px 12px rgba(0, 0, 0, 0.12);
+        }
+
+        .maplibregl-ctrl button {
+            width: 42px;
+            height: 42px;
+        }
+
+        /* =========================
+           MOBILE
+           ========================= */
+
+        @media (max-width: 600px) {
+
+            .top-bar {
+                top: 10px;
+                left: 10px;
+                right: 10px;
+
+                padding: 9px 12px;
+            }
+
+            .logo {
+                font-size: 17px;
+            }
+
+            .legend {
+                font-size: 11px;
+            }
+
+            .restaurant-card {
+                padding: 16px;
+            }
+
+            .restaurant-name {
+                font-size: 17px;
+            }
+
+            .maplibregl-popup-content {
+                width: min(310px, calc(100vw - 28px));
+            }
+        }
+
+    </style>
 </head>
+
+
 <body>
 
-    <!-- 滿版電影感主視覺區塊 -->
-    <section class="hero-fullscreen">
-        
-        <!-- 頂部導覽列 -->
-        <header class="transparent-navbar">
-            <div class="nav-logo">VEG & ME</div>
-            
-            <div class="nav-right-group">
-                <nav class="nav-menu">
-                    <a href="index.html" class="nav-item active">
-                        <span class="lang-zh">首頁</span>
-                        <span class="lang-en">Home</span>
-                    </a>
-                    <a href="map.html" class="nav-item">
-                        <span class="lang-zh">地圖</span>
-                        <span class="lang-en">Map</span>
-                    </a>
-                </nav>
-                
-                <!-- 右上角語言切換器 (Language Switcher) -->
-                <div class="language-switcher">
-                    <button id="btn-zh" class="lang-btn active">繁中</button>
-                    <span class="divider">|</span>
-                    <button id="btn-en" class="lang-btn">EN</button>
+    <!-- =========================
+         TOP BAR
+         ========================= -->
+
+    <div class="top-bar">
+
+        <div class="top-row">
+
+            <div class="logo">
+                <span class="logo-mark"></span>
+                veg&me
+            </div>
+
+            <button
+                id="search-button"
+                class="search-button"
+                aria-label="Search"
+                type="button"
+            >
+                🔍
+            </button>
+
+        </div>
+
+
+        <div class="category-row">
+
+            <button
+                class="category-button active"
+                data-category="all"
+                type="button"
+            >
+                🌱
+                <span data-i18n="all">All</span>
+            </button>
+
+
+            <button
+                class="category-button"
+                data-category="vegan"
+                type="button"
+            >
+                🌱
+                <span data-i18n="vegan">Pure Vegan</span>
+            </button>
+
+
+            <button
+                class="category-button"
+                data-category="lacto-ovo"
+                type="button"
+            >
+                🥚
+                <span data-i18n="lactoOvo">Lacto-Ovo</span>
+            </button>
+
+
+            <button
+                class="category-button"
+                data-category="no-alliums"
+                type="button"
+            >
+                🌿
+                <span data-i18n="noAlliums">No Alliums</span>
+            </button>
+
+
+            <button
+                class="category-button"
+                data-category="dessert"
+                type="button"
+            >
+                🍰
+                <span data-i18n="dessert">Dessert</span>
+            </button>
+
+        </div>
+
+
+        <div class="legend">
+
+            <div class="legend-item">
+                <span class="legend-dot legend-active"></span>
+                <span data-i18n="active">Active</span>
+            </div>
+
+            <div class="legend-item">
+                <span class="legend-dot legend-closed"></span>
+                <span data-i18n="closed">Closed</span>
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- =========================
+         MAP
+         ========================= -->
+
+    <div id="map"></div>
+
+
+    <!-- =========================
+         LOADING
+         ========================= -->
+
+    <div id="loading" class="loading">
+        Loading map...
+    </div>
+
+
+    <!-- =========================
+         MAPLIBRE
+         ========================= -->
+
+    <script type="module">
+
+        import * as maplibregl from
+            "https://unpkg.com/maplibre-gl@6.9.0/dist/maplibre-gl.mjs";
+
+
+        /* ==================================================
+           CONFIGURATION
+           ================================================== */
+
+        const GOOGLE_SHEET_CSV =
+            "https://docs.google.com/spreadsheets/d/e/2PACX-1vQFyCfwrZTOpDkmpHsU2qlNmnVltRGxs0TZLbvRB0EL3d-donR3HdkY1vR4bBFxQtN2X_D0D2c5KW5n/pub?output=csv";
+
+
+        /*
+         * Add your Google Form URL here later.
+         *
+         * Leave empty for now and the report button will
+         * not appear until you configure it.
+         */
+        const REPORT_FORM_URL = "";
+
+
+        /*
+         * Language:
+         *
+         * ?lang=en
+         * ?lang=zh-Hans
+         * ?lang=zh-Hant
+         *
+         * Default = English
+         */
+
+        const params =
+            new URLSearchParams(window.location.search);
+
+        const LANGUAGE =
+            params.get("lang") || "en";
+
+
+        /* ==================================================
+           TRANSLATIONS
+           ================================================== */
+
+        const TEXT = {
+
+            en: {
+                all: "All",
+                vegan: "Pure Vegan",
+                lactoOvo: "Lacto-Ovo",
+                noAlliums: "No Alliums",
+                dessert: "Dessert",
+
+                active: "Active",
+                closed: "Closed",
+
+                temporarilyClosed:
+                    "Temporarily Closed",
+
+                permanentlyClosed:
+                    "Permanently Closed",
+
+                openNow:
+                    "Open",
+
+                closedNow:
+                    "Closed",
+
+                opens:
+                    "Opens",
+
+                closes:
+                    "Closes",
+
+                closedDay:
+                    "Closed",
+
+                hoursUnavailable:
+                    "Hours unavailable",
+
+                report:
+                    "Report incorrect info",
+
+                openMaps:
+                    "Open in Google Maps",
+
+                searchComing:
+                    "Search will be added next.",
+
+                loading:
+                    "Loading map...",
+
+                unable:
+                    "Unable to load restaurant data.",
+
+                noRestaurants:
+                    "No restaurant data found."
+            },
+
+
+            "zh-Hans": {
+
+                all: "全部",
+                vegan: "纯素",
+                lactoOvo: "蛋奶素",
+                noAlliums: "植物五辛素",
+                dessert: "甜品",
+
+                active: "营业中",
+                closed: "休息中",
+
+                temporarilyClosed:
+                    "暂时歇业",
+
+                permanentlyClosed:
+                    "永久歇业",
+
+                openNow:
+                    "营业中",
+
+                closedNow:
+                    "休息中",
+
+                opens:
+                    "开始营业",
+
+                closes:
+                    "结束营业",
+
+                closedDay:
+                    "休息",
+
+                hoursUnavailable:
+                    "营业时间暂无资料",
+
+                report:
+                    "报告错误资料",
+
+                openMaps:
+                    "打开 Google Maps",
+
+                searchComing:
+                    "搜索功能即将加入。",
+
+                loading:
+                    "正在加载地图…",
+
+                unable:
+                    "无法加载餐厅资料。",
+
+                noRestaurants:
+                    "没有找到餐厅资料。"
+            },
+
+
+            "zh-Hant": {
+
+                all: "全部",
+                vegan: "純素",
+                lactoOvo: "蛋奶素",
+                noAlliums: "植物五辛素",
+                dessert: "甜品",
+
+                active: "營業中",
+                closed: "休息中",
+
+                temporarilyClosed:
+                    "暫時歇業",
+
+                permanentlyClosed:
+                    "永久歇業",
+
+                openNow:
+                    "營業中",
+
+                closedNow:
+                    "休息中",
+
+                opens:
+                    "開始營業",
+
+                closes:
+                    "結束營業",
+
+                closedDay:
+                    "休息",
+
+                hoursUnavailable:
+                    "營業時間暫無資料",
+
+                report:
+                    "回報錯誤資料",
+
+                openMaps:
+                    "開啟 Google Maps",
+
+                searchComing:
+                    "搜尋功能即將加入。",
+
+                loading:
+                    "正在載入地圖…",
+
+                unable:
+                    "無法載入餐廳資料。",
+
+                noRestaurants:
+                    "沒有找到餐廳資料。"
+            }
+
+        };
+
+
+        const t =
+            TEXT[LANGUAGE] || TEXT.en;
+
+
+        document.documentElement.lang =
+            LANGUAGE;
+
+
+        function applyTranslations() {
+
+            document
+                .querySelectorAll("[data-i18n]")
+                .forEach(element => {
+
+                    const key =
+                        element.dataset.i18n;
+
+                    if (t[key]) {
+                        element.textContent =
+                            t[key];
+                    }
+
+                });
+
+        }
+
+
+        applyTranslations();
+
+
+        /* ==================================================
+           MAP
+           ================================================== */
+
+        const map = new maplibregl.Map({
+
+            container: "map",
+
+            style:
+                "https://tiles.openfreemap.org/styles/bright",
+
+            center: [121.0, 23.7],
+
+            zoom: 7.5,
+
+            minZoom: 2,
+
+            maxZoom: 18,
+
+            attributionControl: true
+        });
+
+
+        map.addControl(
+
+            new maplibregl.NavigationControl({
+                showCompass: false
+            }),
+
+            "bottom-right"
+        );
+
+
+        const loading =
+            document.getElementById("loading");
+
+        loading.textContent =
+            t.loading;
+
+
+        /* ==================================================
+           CSV PARSER
+           ================================================== */
+
+        function parseCSV(text) {
+
+            const rows = [];
+
+            let row = [];
+
+            let value = "";
+
+            let insideQuotes = false;
+
+
+            for (
+                let i = 0;
+                i < text.length;
+                i++
+            ) {
+
+                const char = text[i];
+
+                const next = text[i + 1];
+
+
+                if (
+                    char === '"' &&
+                    insideQuotes &&
+                    next === '"'
+                ) {
+
+                    value += '"';
+
+                    i++;
+
+                    continue;
+                }
+
+
+                if (char === '"') {
+
+                    insideQuotes =
+                        !insideQuotes;
+
+                    continue;
+                }
+
+
+                if (
+                    char === "," &&
+                    !insideQuotes
+                ) {
+
+                    row.push(value);
+
+                    value = "";
+
+                    continue;
+                }
+
+
+                if (
+                    (char === "\n" ||
+                     char === "\r") &&
+                    !insideQuotes
+                ) {
+
+                    if (
+                        char === "\r" &&
+                        next === "\n"
+                    ) {
+                        i++;
+                    }
+
+                    row.push(value);
+
+                    rows.push(row);
+
+                    row = [];
+
+                    value = "";
+
+                    continue;
+                }
+
+
+                value += char;
+            }
+
+
+            if (
+                value.length > 0 ||
+                row.length > 0
+            ) {
+
+                row.push(value);
+
+                rows.push(row);
+            }
+
+
+            if (rows.length === 0) {
+                return [];
+            }
+
+
+            const headers =
+                rows[0].map(
+                    header =>
+                        header.trim()
+                );
+
+
+            return rows
+                .slice(1)
+
+                .filter(row =>
+                    row.some(
+                        cell =>
+                            cell.trim() !== ""
+                    )
+                )
+
+                .map(row => {
+
+                    const object = {};
+
+
+                    headers.forEach(
+                        (header, index) => {
+
+                            object[header] =
+                                (
+                                    row[index] ||
+                                    ""
+                                ).trim();
+
+                        }
+                    );
+
+
+                    return object;
+                });
+        }
+
+
+        /* ==================================================
+           HTML SAFETY
+           ================================================== */
+
+        function escapeHTML(value) {
+
+            return String(value || "")
+
+                .replace(
+                    /&/g,
+                    "&amp;"
+                )
+
+                .replace(
+                    /</g,
+                    "&lt;"
+                )
+
+                .replace(
+                    />/g,
+                    "&gt;"
+                )
+
+                .replace(
+                    /"/g,
+                    "&quot;"
+                )
+
+                .replace(
+                    /'/g,
+                    "&#039;"
+                );
+        }
+
+
+        /* ==================================================
+           CATEGORY DATA
+           ================================================== */
+
+        const CATEGORY_DATA = {
+
+            v: {
+                icon: "🌱",
+                en: "Pure Vegan",
+                "zh-Hans": "纯素",
+                "zh-Hant": "純素"
+            },
+
+            l: {
+                icon: "🥚",
+                en: "Lacto-Ovo",
+                "zh-Hans": "蛋奶素",
+                "zh-Hant": "蛋奶素"
+            },
+
+            n: {
+                icon: "🌿",
+                en: "No Alliums",
+                "zh-Hans": "植物五辛素",
+                "zh-Hant": "植物五辛素"
+            },
+
+            d: {
+                icon: "🍰",
+                en: "Dessert",
+                "zh-Hans": "甜品",
+                "zh-Hant": "甜品"
+            }
+
+        };
+
+
+        function getCategoryCodes(value) {
+
+            if (!value) {
+                return [];
+            }
+
+
+            return String(value)
+
+                .toLowerCase()
+
+                .split(",")
+
+                .map(
+                    code =>
+                        code.trim()
+                )
+
+                .filter(
+                    code =>
+                        [
+                            "v",
+                            "l",
+                            "n",
+                            "d"
+                        ].includes(code)
+                );
+        }
+
+
+        function getCategoryHTML(codes) {
+
+            if (!codes.length) {
+                return "";
+            }
+
+
+            return codes
+                .map(code => {
+
+                    const item =
+                        CATEGORY_DATA[code];
+
+                    if (!item) {
+                        return "";
+                    }
+
+
+                    return `
+                        <span class="category-line">
+                            ${item.icon}
+                            ${escapeHTML(
+                                item[LANGUAGE] ||
+                                item.en
+                            )}
+                        </span>
+                    `;
+
+                })
+
+                .join("");
+        }
+
+
+        /* ==================================================
+           WEEKDAYS
+           ================================================== */
+
+        const WEEK_DAYS = [
+
+            {
+                name: "Sunday",
+                short: "Sun"
+            },
+
+            {
+                name: "Monday",
+                short: "Mon"
+            },
+
+            {
+                name: "Tuesday",
+                short: "Tue"
+            },
+
+            {
+                name: "Wednesday",
+                short: "Wed"
+            },
+
+            {
+                name: "Thursday",
+                short: "Thu"
+            },
+
+            {
+                name: "Friday",
+                short: "Fri"
+            },
+
+            {
+                name: "Saturday",
+                short: "Sat"
+            }
+
+        ];
+
+
+        /* ==================================================
+           TIME HELPERS
+           ================================================== */
+
+        function timeToMinutes(value) {
+
+            if (!value) {
+                return NaN;
+            }
+
+
+            const text =
+                String(value)
+                    .trim();
+
+
+            const match =
+                text.match(
+                    /^(\d{1,2})(?::(\d{2}))?$/
+                );
+
+
+            if (!match) {
+                return NaN;
+            }
+
+
+            const hours =
+                Number(match[1]);
+
+            const minutes =
+                Number(match[2] || 0);
+
+
+            if (
+                hours < 0 ||
+                hours > 23 ||
+                minutes < 0 ||
+                minutes > 59
+            ) {
+                return NaN;
+            }
+
+
+            return (
+                hours * 60 +
+                minutes
+            );
+        }
+
+
+        function formatHumanTime(value) {
+
+            const minutes =
+                timeToMinutes(value);
+
+
+            if (
+                !Number.isFinite(minutes)
+            ) {
+                return "";
+            }
+
+
+            let hours =
+                Math.floor(
+                    minutes / 60
+                );
+
+            const mins =
+                minutes % 60;
+
+
+            const suffix =
+                hours >= 12
+                    ? "PM"
+                    : "AM";
+
+
+            if (hours === 0) {
+                hours = 12;
+            }
+
+            else if (hours > 12) {
+                hours -= 12;
+            }
+
+
+            return mins === 0
+
+                ? `${hours} ${suffix}`
+
+                : `${hours}:${String(mins).padStart(2, "0")} ${suffix}`;
+        }
+
+
+        function formatTimeRange(start, end) {
+
+            return (
+                formatHumanTime(start) +
+                "–" +
+                formatHumanTime(end)
+            );
+        }
+
+
+        /* ==================================================
+           DAY SCHEDULE PARSER
+           ================================================== */
+
+        function parseDay(value) {
+
+            if (!value) {
+                return [];
+            }
+
+
+            const text =
+                String(value)
+                    .trim();
+
+
+            if (
+                !text ||
+                /^closed$/i.test(text)
+            ) {
+                return [];
+            }
+
+
+            const periods =
+                text.split(",");
+
+
+            const result = [];
+
+
+            for (const period of periods) {
+
+                const match =
+                    period
+                        .trim()
+                        .match(
+                            /^(\d{1,2}(?::\d{2})?)\s*[-–]\s*(\d{1,2}(?::\d{2})?)$/
+                        );
+
+
+                if (!match) {
+                    continue;
+                }
+
+
+                const open =
+                    timeToMinutes(
+                        match[1]
+                    );
+
+                const close =
+                    timeToMinutes(
+                        match[2]
+                    );
+
+
+                if (
+                    Number.isFinite(open) &&
+                    Number.isFinite(close)
+                ) {
+
+                    result.push({
+                        open,
+                        close
+                    });
+                }
+            }
+
+
+            return result;
+        }
+
+
+        function formatPeriod(period) {
+
+            return (
+                formatHumanTimeFromMinutes(
+                    period.open
+                ) +
+                "–" +
+                formatHumanTimeFromMinutes(
+                    period.close
+                )
+            );
+        }
+
+
+        function formatHumanTimeFromMinutes(minutes) {
+
+            let hours =
+                Math.floor(
+                    minutes / 60
+                );
+
+            const mins =
+                minutes % 60;
+
+
+            const suffix =
+                hours >= 12
+                    ? "PM"
+                    : "AM";
+
+
+            if (hours === 0) {
+                hours = 12;
+            }
+
+            else if (hours > 12) {
+                hours -= 12;
+            }
+
+
+            return mins === 0
+
+                ? `${hours} ${suffix}`
+
+                : `${hours}:${String(mins).padStart(2, "0")} ${suffix}`;
+        }
+
+
+        function scheduleForRow(row) {
+
+            return WEEK_DAYS.map(day => ({
+
+                name: day.name,
+
+                short: day.short,
+
+                periods:
+                    parseDay(
+                        row[day.name]
+                    )
+
+            }));
+        }
+
+
+        function scheduleKey(day) {
+
+            if (!day.periods.length) {
+                return "closed";
+            }
+
+
+            return day.periods
+
+                .map(
+                    period =>
+                        `${period.open}-${period.close}`
+                )
+
+                .join(",");
+        }
+
+
+        /* ==================================================
+           GROUP IDENTICAL DAYS
+           ================================================== */
+
+        function groupDayIndexes(days) {
+
+            const groups = [];
+
+            let start = 0;
+
+
+            for (
+                let i = 1;
+                i <= days.length;
+                i++
+            ) {
+
+                const previous =
+                    scheduleKey(
+                        days[i - 1]
+                    );
+
+                const current =
+                    i < days.length
+                        ? scheduleKey(
+                            days[i]
+                        )
+                        : null;
+
+
+                if (
+                    current !== previous
+                ) {
+
+                    groups.push({
+                        start,
+                        end: i - 1,
+                        key: previous
+                    });
+
+                    start = i;
+                }
+            }
+
+
+            return groups;
+        }
+
+
+        function formatDayName(group, days) {
+
+            const start =
+                days[group.start].short;
+
+            const end =
+                days[group.end].short;
+
+
+            if (
+                group.start ===
+                group.end
+            ) {
+                return start;
+            }
+
+
+            return `${start}–${end}`;
+        }
+
+
+        function getHoursHTML(row) {
+
+            const days =
+                scheduleForRow(row);
+
+
+            const hasAnyHours =
+                days.some(
+                    day =>
+                        day.periods.length
+                );
+
+
+            if (!hasAnyHours) {
+
+                return `
+                    <div class="hours-note">
+                        ${escapeHTML(
+                            t.hoursUnavailable
+                        )}
+                    </div>
+                `;
+            }
+
+
+            const groups =
+                groupDayIndexes(days);
+
+
+            return groups
+
+                .map(group => {
+
+                    const day =
+                        days[group.start];
+
+
+                    const dayName =
+                        formatDayName(
+                            group,
+                            days
+                        );
+
+
+                    if (
+                        !day.periods.length
+                    ) {
+
+                        return `
+                            <div class="hours-row">
+                                <span class="hours-day">
+                                    ${dayName}
+                                </span>
+
+                                <span class="hours-time">
+                                    ${escapeHTML(
+                                        t.closedDay
+                                    )}
+                                </span>
+                            </div>
+                        `;
+                    }
+
+
+                    const times =
+                        day.periods
+                            .map(
+                                formatPeriod
+                            )
+                            .join(" · ");
+
+
+                    return `
+                        <div class="hours-row">
+                            <span class="hours-day">
+                                ${dayName}
+                            </span>
+
+                            <span class="hours-time">
+                                ${times}
+                            </span>
+                        </div>
+                    `;
+
+                })
+
+                .join("");
+        }
+
+
+        /* ==================================================
+           CURRENT OPEN/CLOSED STATUS
+           ================================================== */
+
+        function getOpenStatus(row) {
+
+            const days =
+                scheduleForRow(row);
+
+
+            const hasHours =
+                days.some(
+                    day =>
+                        day.periods.length
+                );
+
+
+            if (!hasHours) {
+
+                return {
+                    known: false,
+                    isOpen: false
+                };
+            }
+
+
+            const now =
+                new Date();
+
+
+            const todayIndex =
+                now.getDay();
+
+
+            const currentMinutes =
+                now.getHours() * 60 +
+                now.getMinutes();
+
+
+            const today =
+                days[todayIndex];
+
+
+            const yesterday =
+                days[
+                    (todayIndex + 6) % 7
+                ];
+
+
+            function isInside(period) {
+
+                if (
+                    period.open ===
+                    period.close
+                ) {
+                    return true;
+                }
+
+
+                if (
+                    period.close >
+                    period.open
+                ) {
+
+                    return (
+                        currentMinutes >=
+                            period.open &&
+                        currentMinutes <
+                            period.close
+                    );
+                }
+
+
+                return (
+                    currentMinutes >=
+                        period.open ||
+                    currentMinutes <
+                        period.close
+                );
+            }
+
+
+            const todayOpen =
+                today.periods.some(
+                    isInside
+                );
+
+
+            let yesterdayOpen = false;
+
+
+            for (
+                const period
+                of yesterday.periods
+            ) {
+
+                if (
+                    period.close <
+                    period.open &&
+                    currentMinutes <
+                    period.close
+                ) {
+
+                    yesterdayOpen = true;
+
+                    break;
+                }
+            }
+
+
+            return {
+
+                known: true,
+
+                isOpen:
+                    todayOpen ||
+                    yesterdayOpen
+
+            };
+        }
+
+
+        /* ==================================================
+           BUSINESS STATUS
+           ================================================== */
+
+        function getBusinessStatus(row) {
+
+            const raw =
+                String(
+                    row.Status || "Active"
+                )
+                    .trim()
+                    .toLowerCase();
+
+
+            if (
+                raw ===
+                "temporarily closed"
+            ) {
+
+                return {
+                    type: "temporary",
+
+                    label:
+                        t.temporarilyClosed
+                };
+            }
+
+
+            if (
+                raw ===
+                "permanently closed"
+            ) {
+
+                return {
+                    type: "permanent",
+
+                    label:
+                        t.permanentlyClosed
+                };
+            }
+
+
+            return {
+                type: "active",
+
+                label:
+                    t.active
+            };
+        }
+
+
+        /* ==================================================
+           GEOJSON
+           ================================================== */
+
+        function createGeoJSON(rows) {
+
+            const features = [];
+
+
+            for (const row of rows) {
+
+                const latitude =
+                    Number(row.Latitude);
+
+                const longitude =
+                    Number(row.Longitude);
+
+
+                if (
+                    !Number.isFinite(
+                        latitude
+                    ) ||
+                    !Number.isFinite(
+                        longitude
+                    )
+                ) {
+
+                    console.warn(
+                        "Skipping row with invalid coordinates:",
+                        row
+                    );
+
+                    continue;
+                }
+
+
+                const name =
+                    row.Restaurant ||
+                    "Vegetarian restaurant";
+
+
+                const categoryCodes =
+                    getCategoryCodes(
+                        row.Categories
+                    );
+
+
+                const status =
+                    getOpenStatus(row);
+
+
+                const businessStatus =
+                    getBusinessStatus(row);
+
+
+                const googleMapsURL =
+                    row.GoogleMaps || "";
+
+
+                features.push({
+
+                    type: "Feature",
+
+                    geometry: {
+
+                        type: "Point",
+
+                        coordinates: [
+                            longitude,
+                            latitude
+                        ]
+
+                    },
+
+                    properties: {
+
+                        name,
+
+                        country:
+                            row.Country || "",
+
+                        categories:
+                            categoryCodes.join(","),
+
+                        hasVegan:
+                            categoryCodes.includes("v")
+                                ? 1
+                                : 0,
+
+                        hasLactoOvo:
+                            categoryCodes.includes("l")
+                                ? 1
+                                : 0,
+
+                        hasNoAlliums:
+                            categoryCodes.includes("n")
+                                ? 1
+                                : 0,
+
+                        hasDessert:
+                            categoryCodes.includes("d")
+                                ? 1
+                                : 0,
+
+                        isOpen:
+                            status.isOpen
+                                ? 1
+                                : 0,
+
+                        statusKnown:
+                            status.known
+                                ? 1
+                                : 0,
+
+                        businessStatus:
+                            businessStatus.type,
+
+                        businessStatusLabel:
+                            businessStatus.label,
+
+                        googleMapsURL,
+
+                        ...Object.fromEntries(
+                            WEEK_DAYS.map(
+                                day => [
+                                    day.name,
+                                    row[day.name] || ""
+                                ]
+                            )
+                        )
+
+                    }
+
+                });
+            }
+
+
+            return {
+
+                type: "FeatureCollection",
+
+                features
+
+            };
+        }
+
+
+        /* ==================================================
+           REPORT LINK
+           ================================================== */
+
+        function getReportURL(name) {
+
+            if (!REPORT_FORM_URL) {
+                return "";
+            }
+
+
+            /*
+             * This is intentionally simple for now.
+             *
+             * Once your Google Form exists,
+             * we can add its pre-filled entry ID here.
+             */
+            return REPORT_FORM_URL;
+        }
+
+
+        /* ==================================================
+           POPUP
+           ================================================== */
+
+        function showRestaurantPopup(feature) {
+
+            const p =
+                feature.properties;
+
+
+            const name =
+                escapeHTML(p.name);
+
+
+            const categoryCodes =
+                getCategoryCodes(
+                    p.categories
+                );
+
+
+            const categoryHTML =
+                getCategoryHTML(
+                    categoryCodes
+                );
+
+
+            const row = {
+
+                Restaurant:
+                    p.name,
+
+                Status:
+                    p.businessStatus ===
+                    "temporary"
+
+                        ? "Temporarily Closed"
+
+                        : p.businessStatus ===
+                          "permanent"
+
+                            ? "Permanently Closed"
+
+                            : "Active",
+
+                GoogleMaps:
+                    p.googleMapsURL,
+
+                Sunday:
+                    p.Sunday,
+
+                Monday:
+                    p.Monday,
+
+                Tuesday:
+                    p.Tuesday,
+
+                Wednesday:
+                    p.Wednesday,
+
+                Thursday:
+                    p.Thursday,
+
+                Friday:
+                    p.Friday,
+
+                Saturday:
+                    p.Saturday
+
+            };
+
+
+            const hoursHTML =
+                getHoursHTML(row);
+
+
+            const businessStatusHTML = `
+
+                <div class="
+                    business-status
+                    business-${p.businessStatus}
+                ">
+                    ${escapeHTML(
+                        p.businessStatusLabel
+                    )}
                 </div>
-            </div>
-        </header>
 
-        <!-- 底部行動呼籲按鈕 -->
-        <div class="hero-bottom-actions">
-            <a href="map.html" class="cta-pill-btn">
-                <span class="lang-zh">🔍 進入共食地圖</span>
-                <span class="lang-en">🔍 Explore the Map</span>
-            </a>
-        </div>
+            `;
 
-    </section>
 
-    <!-- 網頁底部的故事細節區塊 -->
-    <section class="intro-section">
-        <div class="container-narrow">
-            <div class="lang-zh">
-                <p class="story-text">
-                    我知道那種在路上找不到店、甚至在旅遊時必須一家家點開 Google Map 確認營業時間的挫折感。這張地圖我默默經營了幾年，現在決定完全公開，希望讓找餐廳這件事，變得更簡單、更直覺。
-                </p>
-                <a href="https://forms.gle/SJYtRv7sgkdFNUBt5" target="_blank" class="form-link-btn">✍️ 分享你的口袋名單 ➔</a>
-            </div>
-            
-            <div class="lang-en">
-                <p class="story-text">
-                    I know the deep frustration of hunting for a dining spot, having to click restaurants one by one just to check their real-time hours. This shared map is a personal project I've built over the years, and now I'm making it fully public to help everyone find food hassle-free.
-                </p>
-                <a href="https://forms.gle/SJYtRv7sgkdFNUBt5" target="_blank" class="form-link-btn">✍️ Share Your Recommendations ➔</a>
-            </div>
-        </div>
-    </section>
+            let openStatusHTML = "";
 
-    <!-- 控制語言切換的 JavaScript 語法 -->
-    <script>
-        const btnZh = document.getElementById('btn-zh');
-        const btnEn = document.getElementById('btn-en');
-        
-        btnZh.addEventListener('click', () => {
-            document.body.classList.remove('en-mode');
-            btnZh.classList.add('active');
-            btnEn.classList.remove('active');
-        });
-        
-        btnEn.addEventListener('click', () => {
-            document.body.classList.add('en-mode');
-            btnEn.classList.add('active');
-            btnZh.classList.remove('active');
-        });
+
+            if (
+                p.businessStatus ===
+                "active"
+            ) {
+
+                if (
+                    Number(
+                        p.statusKnown
+                    ) === 1
+                ) {
+
+                    if (
+                        Number(
+                            p.isOpen
+                        ) === 1
+                    ) {
+
+                        openStatusHTML = `
+
+                            <div class="
+                                open-status
+                                open-status-active
+                            ">
+                                ●
+                                ${escapeHTML(
+                                    t.openNow
+                                )}
+                            </div>
+
+                        `;
+
+                    }
+
+                    else {
+
+                        openStatusHTML = `
+
+                            <div class="
+                                open-status
+                                open-status-closed
+                            ">
+                                ●
+                                ${escapeHTML(
+                                    t.closedNow
+                                )}
+                            </div>
+
+                        `;
+                    }
+
+                }
+
+            }
+
+
+            const reportURL =
+                getReportURL(
+                    p.name
+                );
+
+
+            const reportHTML =
+                reportURL
+
+                    ? `
+
+                        <a
+                            class="report-button"
+                            href="${escapeHTML(
+                                reportURL
+                            )}"
+                            target="_blank"
+                            rel="noopener"
+                            aria-label="${escapeHTML(
+                                t.report
+                            )}"
+                        >
+                            <span
+                                class="report-icon"
+                                aria-hidden="true"
+                            >
+                                🤔
+                            </span>
+
+                            <span>
+                                ${escapeHTML(
+                                    t.report
+                                )}
+                            </span>
+                        </a>
+
+                    `
+
+                    : "";
+
+
+            const mapsHTML =
+                p.googleMapsURL
+
+                    ? `
+
+                        <a
+                            class="google-button"
+                            href="${escapeHTML(
+                                p.googleMapsURL
+                            )}"
+                            target="_blank"
+                            rel="noopener"
+                            aria-label="${escapeHTML(
+                                t.openMaps
+                            )}"
+                            title="${escapeHTML(
+                                t.openMaps
+                            )}"
+                        >
+                            🗺️
+                        </a>
+
+                    `
+
+                    : "";
+
+
+            const popupHTML = `
+
+                <div class="restaurant-card">
+
+                    <div class="restaurant-name">
+                        ${name}
+                    </div>
+
+
+                    <div class="restaurant-type">
+                        ${categoryHTML}
+                    </div>
+
+
+                    ${businessStatusHTML}
+
+
+                    ${openStatusHTML}
+
+
+                    <div class="restaurant-hours">
+
+                        ${hoursHTML}
+
+                    </div>
+
+
+                    <div class="action-row">
+
+                        ${reportHTML}
+
+                        ${mapsHTML}
+
+                    </div>
+
+                </div>
+
+            `;
+
+
+            new maplibregl.Popup({
+
+                offset: 12
+
+            })
+
+                .setLngLat(
+                    feature.geometry.coordinates
+                )
+
+                .setHTML(
+                    popupHTML
+                )
+
+                .addTo(map);
+        }
+
+
+        /* ==================================================
+           LOAD RESTAURANTS
+           ================================================== */
+
+        async function loadRestaurants() {
+
+            try {
+
+                const response =
+                    await fetch(
+                        GOOGLE_SHEET_CSV
+                    );
+
+
+                if (!response.ok) {
+
+                    throw new Error(
+                        `Google Sheet request failed: ${response.status}`
+                    );
+                }
+
+
+                const csv =
+                    await response.text();
+
+
+                const rows =
+                    parseCSV(csv);
+
+
+                if (!rows.length) {
+
+                    throw new Error(
+                        t.noRestaurants
+                    );
+                }
+
+
+                console.log(
+                    "veg&me rows:",
+                    rows.length
+                );
+
+
+                const geojson =
+                    createGeoJSON(
+                        rows
+                    );
+
+
+                if (
+                    geojson.features.length ===
+                    0
+                ) {
+
+                    throw new Error(
+                        "No rows have valid Latitude and Longitude."
+                    );
+                }
+
+
+                map.addSource(
+                    "restaurants",
+                    {
+
+                        type: "geojson",
+
+                        data: geojson
+
+                    }
+                );
+
+
+                /* ======================================
+                   ACTIVE / OPEN
+                   ====================================== */
+
+                map.addLayer({
+
+                    id:
+                        "restaurants-open",
+
+                    type:
+                        "circle",
+
+                    source:
+                        "restaurants",
+
+                    filter: [
+
+                        "all",
+
+                        [
+                            "==",
+                            [
+                                "get",
+                                "isOpen"
+                            ],
+                            1
+                        ],
+
+                        [
+                            "==",
+                            [
+                                "get",
+                                "businessStatus"
+                            ],
+                            "active"
+                        ]
+
+                    ],
+
+                    paint: {
+
+                        "circle-radius":
+                            7,
+
+                        "circle-color":
+                            "#3fae5a",
+
+                        "circle-stroke-color":
+                            "#ffffff",
+
+                        "circle-stroke-width":
+                            2
+
+                    }
+
+                });
+
+
+                /* ======================================
+                   CLOSED / TEMPORARY / PERMANENT
+                   ====================================== */
+
+                map.addLayer({
+
+                    id:
+                        "restaurants-closed",
+
+                    type:
+                        "circle",
+
+                    source:
+                        "restaurants",
+
+                    filter: [
+
+                        "any",
+
+                        [
+                            "!=",
+                            [
+                                "get",
+                                "isOpen"
+                            ],
+                            1
+                        ],
+
+                        [
+                            "!=",
+                            [
+                                "get",
+                                "businessStatus"
+                            ],
+                            "active"
+                        ]
+
+                    ],
+
+                    paint: {
+
+                        "circle-radius":
+                            7,
+
+                        "circle-color":
+                            "#a7a7a7",
+
+                        "circle-stroke-color":
+                            "#ffffff",
+
+                        "circle-stroke-width":
+                            2
+
+                    }
+
+                });
+
+
+                /* ======================================
+                   POPUP CLICKS
+                   ====================================== */
+
+                [
+                    "restaurants-open",
+                    "restaurants-closed"
+                ].forEach(layer => {
+
+                    map.on(
+                        "click",
+                        layer,
+                        event => {
+
+                            const feature =
+                                event
+                                    .features[0];
+
+                            showRestaurantPopup(
+                                feature
+                            );
+
+                        }
+                    );
+
+
+                    map.on(
+                        "mouseenter",
+                        layer,
+                        () => {
+
+                            map.getCanvas()
+                                .style.cursor =
+                                "pointer";
+
+                        }
+                    );
+
+
+                    map.on(
+                        "mouseleave",
+                        layer,
+                        () => {
+
+                            map.getCanvas()
+                                .style.cursor =
+                                "";
+
+                        }
+                    );
+
+                });
+
+
+                /* ======================================
+                   CATEGORY FILTERS
+                   ====================================== */
+
+                const categoryButtons =
+                    document.querySelectorAll(
+                        ".category-button"
+                    );
+
+
+                categoryButtons.forEach(
+                    button => {
+
+                        button.addEventListener(
+                            "click",
+                            () => {
+
+                                categoryButtons
+                                    .forEach(
+                                        item =>
+                                            item.classList
+                                                .remove(
+                                                    "active"
+                                                )
+                                    );
+
+
+                                button.classList.add(
+                                    "active"
+                                );
+
+
+                                const category =
+                                    button.dataset.category;
+
+
+                                let property =
+                                    null;
+
+
+                                if (
+                                    category ===
+                                    "vegan"
+                                ) {
+
+                                    property =
+                                        "hasVegan";
+
+                                }
+
+                                else if (
+                                    category ===
+                                    "lacto-ovo"
+                                ) {
+
+                                    property =
+                                        "hasLactoOvo";
+
+                                }
+
+                                else if (
+                                    category ===
+                                    "no-alliums"
+                                ) {
+
+                                    property =
+                                        "hasNoAlliums";
+
+                                }
+
+                                else if (
+                                    category ===
+                                    "dessert"
+                                ) {
+
+                                    property =
+                                        "hasDessert";
+                                }
+
+
+                                if (
+                                    property ===
+                                    null
+                                ) {
+
+                                    map.setFilter(
+                                        "restaurants-open",
+                                        [
+                                            "all",
+
+                                            [
+                                                "==",
+                                                [
+                                                    "get",
+                                                    "isOpen"
+                                                ],
+                                                1
+                                            ],
+
+                                            [
+                                                "==",
+                                                [
+                                                    "get",
+                                                    "businessStatus"
+                                                ],
+                                                "active"
+                                            ]
+                                        ]
+                                    );
+
+
+                                    map.setFilter(
+                                        "restaurants-closed",
+                                        [
+                                            "any",
+
+                                            [
+                                                "!=",
+                                                [
+                                                    "get",
+                                                    "isOpen"
+                                                ],
+                                                1
+                                            ],
+
+                                            [
+                                                "!=",
+                                                [
+                                                    "get",
+                                                    "businessStatus"
+                                                ],
+                                                "active"
+                                            ]
+                                        ]
+                                    );
+
+
+                                    return;
+                                }
+
+
+                                map.setFilter(
+                                    "restaurants-open",
+                                    [
+                                        "all",
+
+                                        [
+                                            "==",
+                                            [
+                                                "get",
+                                                "isOpen"
+                                            ],
+                                            1
+                                        ],
+
+                                        [
+                                            "==",
+                                            [
+                                                "get",
+                                                "businessStatus"
+                                            ],
+                                            "active"
+                                        ],
+
+                                        [
+                                            "==",
+                                            [
+                                                "get",
+                                                property
+                                            ],
+                                            1
+                                        ]
+                                    ]
+                                );
+
+
+                                map.setFilter(
+                                    "restaurants-closed",
+                                    [
+                                        "all",
+
+                                        [
+                                            "==",
+                                            [
+                                                "get",
+                                                property
+                                            ],
+                                            1
+                                        ],
+
+                                        [
+                                            "any",
+
+                                            [
+                                                "!=",
+                                                [
+                                                    "get",
+                                                    "isOpen"
+                                                ],
+                                                1
+                                            ],
+
+                                            [
+                                                "!=",
+                                                [
+                                                    "get",
+                                                    "businessStatus"
+                                                ],
+                                                "active"
+                                            ]
+                                        ]
+                                    ]
+                                );
+
+                            }
+                        );
+
+                    }
+                );
+
+
+                /* ======================================
+                   FIT MAP
+                   ====================================== */
+
+                const bounds =
+                    new maplibregl.LngLatBounds();
+
+
+                geojson.features.forEach(
+                    feature => {
+
+                        bounds.extend(
+                            feature
+                                .geometry
+                                .coordinates
+                        );
+
+                    }
+                );
+
+
+                if (
+                    !bounds.isEmpty()
+                ) {
+
+                    map.fitBounds(
+                        bounds,
+                        {
+
+                            padding: {
+
+                                top: 180,
+
+                                bottom: 60,
+
+                                left: 40,
+
+                                right: 40
+
+                            },
+
+                            maxZoom: 13,
+
+                            duration: 800
+
+                        }
+                    );
+
+                }
+
+
+                loading.classList.add(
+                    "hidden"
+                );
+
+
+                console.log(
+                    "veg&me map ready."
+                );
+
+            }
+
+
+            catch (error) {
+
+                console.error(
+                    "veg&me error:",
+                    error
+                );
+
+
+                loading.textContent =
+                    t.unable;
+
+            }
+
+        }
+
+
+        /* ==================================================
+           MAP LOAD
+           ================================================== */
+
+        map.on(
+            "load",
+            () => {
+
+                loadRestaurants();
+
+            }
+        );
+
+
+        /* ==================================================
+           SEARCH BUTTON
+           ================================================== */
+
+        document
+            .getElementById(
+                "search-button"
+            )
+            .addEventListener(
+                "click",
+                () => {
+
+                    alert(
+                        t.searchComing
+                    );
+
+                }
+            );
+
     </script>
 
 </body>
+
 </html>
